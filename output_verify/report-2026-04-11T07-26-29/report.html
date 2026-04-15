@@ -1,0 +1,2348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>床旁扫码用药绕过行为检测报告</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    .header .subtitle {
+      opacity: 0.9;
+      font-size: 0.95rem;
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .summary-card {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    .summary-card.total {
+      border-left: 4px solid #17a2b8;
+    }
+
+    .summary-card.critical {
+      border-left: 4px solid #dc3545;
+    }
+
+    .summary-card.high {
+      border-left: 4px solid #fd7e14;
+    }
+
+    .summary-card.medium {
+      border-left: 4px solid #ffc107;
+    }
+
+    .summary-card.low {
+      border-left: 4px solid #28a745;
+    }
+
+    .summary-card .number {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .summary-card .label {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .chart-container {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .chart-container h4 {
+      margin-bottom: 15px;
+      color: #333;
+      font-size: 1.1rem;
+    }
+
+    .chart-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .pie-chart {
+      width: 150px;
+      height: 150px;
+      flex-shrink: 0;
+    }
+
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .legend-color {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+    }
+
+    .legend-label {
+      flex: 1;
+    }
+
+    .legend-value {
+      color: #666;
+    }
+
+    .bar-chart-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-chart {
+      width: 100%;
+      height: 150px;
+    }
+
+    .bar-label {
+      font-size: 6px;
+      fill: #666;
+    }
+
+    .bar-values {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    .bar-value-item {
+      background: #f0f0f0;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .line-chart-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .line-chart {
+      width: 100%;
+      height: 120px;
+    }
+
+    .time-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: #666;
+      padding: 0 10px;
+    }
+
+    .detail-section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .detail-section h3 {
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-box {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      width: 250px;
+    }
+
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .detail-table th {
+      background: #f8f9fa;
+      padding: 12px 8px;
+      text-align: left;
+      border-bottom: 2px solid #dee2e6;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .detail-table th:hover {
+      background: #e9ecef;
+    }
+
+    .detail-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    .detail-table tr:hover {
+      background: #f8f9fa;
+    }
+
+    .severity-critical {
+      background: rgba(220, 53, 69, 0.1);
+    }
+
+    .severity-high {
+      background: rgba(253, 126, 20, 0.1);
+    }
+
+    .severity-medium {
+      background: rgba(255, 193, 7, 0.1);
+    }
+
+    .severity-low {
+      background: rgba(40, 167, 69, 0.1);
+    }
+
+    .severity-badge {
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    .severity-badge.critical {
+      background: #dc3545;
+      color: white;
+    }
+
+    .severity-badge.high {
+      background: #fd7e14;
+      color: white;
+    }
+
+    .severity-badge.medium {
+      background: #ffc107;
+      color: #333;
+    }
+
+    .severity-badge.low {
+      background: #28a745;
+      color: white;
+    }
+
+    .bypass-type {
+      font-family: monospace;
+      font-size: 0.8rem;
+      background: #e9ecef;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    .description {
+      max-width: 300px;
+      font-size: 0.8rem;
+      color: #666;
+    }
+
+    .no-data {
+      text-align: center;
+      color: #999;
+      padding: 40px;
+    }
+
+    .footer {
+      text-align: center;
+      color: #666;
+      font-size: 0.85rem;
+      margin-top: 20px;
+    }
+
+    @media print {
+      body {
+        background: white;
+        padding: 0;
+      }
+
+      .container {
+        max-width: 100%;
+      }
+
+      .summary-card, .chart-container, .detail-section {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+
+      .detail-table {
+        font-size: 0.75rem;
+      }
+
+      .detail-table th, .detail-table td {
+        padding: 6px 4px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-wrapper {
+        flex-direction: column;
+      }
+
+      .detail-table {
+        font-size: 0.75rem;
+      }
+
+      .detail-table th, .detail-table td {
+        padding: 6px 4px;
+      }
+    }
+
+    .ranking-section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .ranking-section h4 {
+      margin-bottom: 15px;
+      color: #333;
+      font-size: 1.1rem;
+    }
+
+    .ranking-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .ranking-table th {
+      background: #f8f9fa;
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 2px solid #dee2e6;
+      font-weight: 600;
+    }
+
+    .ranking-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #dee2e6;
+    }
+
+    .ranking-table tr.top-ranked {
+      background: rgba(255, 193, 7, 0.1);
+    }
+
+    .ranking-table tr.top-ranked td.rank {
+      font-weight: bold;
+      color: #dc3545;
+    }
+
+    .ranking-table .rank {
+      font-weight: bold;
+      text-align: center;
+      width: 40px;
+    }
+
+    .ranking-table .id {
+      font-family: monospace;
+    }
+
+    .ranking-table .count {
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .ranking-table .critical {
+      text-align: center;
+      color: #dc3545;
+    }
+
+    .ranking-table .high {
+      text-align: center;
+      color: #fd7e14;
+    }
+
+    .ranking-table .medium {
+      text-align: center;
+      color: #ffc107;
+    }
+
+    .ranking-table .low {
+      text-align: center;
+      color: #28a745;
+    }
+
+    .ranking-table .risk-score {
+      text-align: center;
+      font-weight: bold;
+      background: #f0f0f0;
+    }
+
+    .multi-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.75rem;
+    }
+
+    .multi-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .line-chart.multi-line {
+      height: 100px;
+    }
+
+    .peak-periods-section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .peak-periods-section h4 {
+      margin-bottom: 15px;
+      color: #333;
+      font-size: 1.1rem;
+    }
+
+    .peak-periods-section .peak-count {
+      font-size: 0.85rem;
+      color: #666;
+      font-weight: normal;
+    }
+
+    .peak-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .peak-card {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      border-left: 4px solid #ccc;
+    }
+
+    .peak-card.severity-critical {
+      background: rgba(220, 53, 69, 0.1);
+      border-left-color: #dc3545;
+    }
+
+    .peak-card.severity-high {
+      background: rgba(253, 126, 20, 0.1);
+      border-left-color: #fd7e14;
+    }
+
+    .peak-card.severity-medium {
+      background: rgba(255, 193, 7, 0.1);
+      border-left-color: #ffc107;
+    }
+
+    .peak-card.severity-low {
+      background: rgba(40, 167, 69, 0.1);
+      border-left-color: #28a745;
+    }
+
+    .peak-time {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .peak-count-badge {
+      display: inline-block;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .peak-percentage {
+      font-size: 0.75rem;
+      color: #666;
+    }
+
+    .trend-summary {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .trend-stat {
+      background: #f0f0f0;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .trend-stat strong {
+      color: #17a2b8;
+    }
+
+    .rankings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>床旁扫码用药绕过行为检测报告</h1>
+      <div class="subtitle">生成时间: 2026/4/11 15:26:29</div>
+    </div>
+
+    <div class="summary-cards">
+      <div class="summary-card total">
+        <div class="number">120</div>
+        <div class="label">绕过行为总数</div>
+      </div>
+      <div class="summary-card critical">
+        <div class="number">102</div>
+        <div class="label">严重 (Critical)</div>
+      </div>
+      <div class="summary-card high">
+        <div class="number">18</div>
+        <div class="label">高危 (High)</div>
+      </div>
+      <div class="summary-card medium">
+        <div class="number">0</div>
+        <div class="label">中危 (Medium)</div>
+      </div>
+      <div class="summary-card low">
+        <div class="number">0</div>
+        <div class="label">低危 (Low)</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      
+    <div class="chart-container">
+      <h4>绕过类型分布</h4>
+      <div class="chart-wrapper">
+        <svg viewBox="0 0 100 100" class="pie-chart">
+          <path d="M50,50 L50,10 A40,40 0 0,1 88.63703305156272,60.35276180410083 Z" fill="#dc3545" /><path d="M50,50 L88.63703305156272,60.35276180410083 A40,40 0 0,1 30.000000000000007,84.64101615137756 Z" fill="#fd7e14" /><path d="M50,50 L30.000000000000007,84.64101615137756 A40,40 0 0,1 21.71572875253809,21.7157287525381 Z" fill="#ffc107" /><path d="M50,50 L21.71572875253809,21.7157287525381 A40,40 0 0,1 49.99999999999999,10 Z" fill="#28a745" />
+        </svg>
+        <div class="legend">
+          
+            <div class="legend-item">
+              <span class="legend-color" style="background: #dc3545"></span>
+              <span class="legend-label">T1_SHORT_WINDOW</span>
+              <span class="legend-value">35 (29.2%)</span>
+            </div>
+          
+            <div class="legend-item">
+              <span class="legend-color" style="background: #fd7e14"></span>
+              <span class="legend-label">T3_BATCH_OVERRIDE</span>
+              <span class="legend-value">35 (29.2%)</span>
+            </div>
+          
+            <div class="legend-item">
+              <span class="legend-color" style="background: #ffc107"></span>
+              <span class="legend-label">T4_UNVERIFIED_UNBIND</span>
+              <span class="legend-value">35 (29.2%)</span>
+            </div>
+          
+            <div class="legend-item">
+              <span class="legend-color" style="background: #28a745"></span>
+              <span class="legend-label">T2_WRONG_ORDER</span>
+              <span class="legend-value">15 (12.5%)</span>
+            </div>
+          
+        </div>
+      </div>
+    </div>
+  
+      <p class="no-data">无数据</p>
+      
+    <div class="chart-container">
+      <h4>绕过行为时间趋势</h4>
+      <div class="line-chart-wrapper">
+        <svg viewBox="0 0 100 60" class="line-chart">
+          <polyline points="10,10" fill="none" stroke="#17a2b8" stroke-width="2" />
+          <circle cx="10" cy="10" r="2" fill="#17a2b8" />
+        </svg>
+        <div class="time-labels">
+          <span>15时</span>
+        </div>
+      </div>
+    </div>
+  
+    </div>
+
+    <!-- 高峰时段分析 -->
+    
+    <div class="peak-periods-section">
+      <h4>高峰时段分析 <span class="peak-count">(1个时段)</span></h4>
+      <div class="peak-cards">
+        
+          <div class="peak-card severity-critical">
+            <div class="peak-time">15:00</div>
+            <div class="peak-count-badge" style="background: #dc3545">120次</div>
+            <div class="peak-percentage">占总量 100.0%</div>
+          </div>
+        
+      </div>
+    </div>
+  
+
+    <!-- 按类型分类的时间趋势 -->
+    <div class="charts-grid">
+      
+    <div class="chart-container">
+      <h4>绕过类型时间趋势（分类型）</h4>
+      <div class="line-chart-wrapper">
+        <svg viewBox="0 0 100 60" class="line-chart multi-line">
+          <polyline points="10,10" fill="none" stroke="#dc3545" stroke-width="1.5" /><polyline points="10,10" fill="none" stroke="#ffc107" stroke-width="1.5" /><polyline points="10,10" fill="none" stroke="#28a745" stroke-width="1.5" /><polyline points="10,32.85714285714286" fill="none" stroke="#fd7e14" stroke-width="1.5" />
+        </svg>
+        <div class="time-labels">
+          <span>15:00</span>
+        </div>
+        <div class="multi-legend">
+          <span class="multi-legend-item"><span class="legend-color" style="background:#dc3545"></span>T1 SHORT WINDOW</span><span class="multi-legend-item"><span class="legend-color" style="background:#ffc107"></span>T3 BATCH OVERRIDE</span><span class="multi-legend-item"><span class="legend-color" style="background:#28a745"></span>T4 UNVERIFIED UNBIND</span><span class="multi-legend-item"><span class="legend-color" style="background:#fd7e14"></span>T2 WRONG ORDER</span>
+        </div>
+      </div>
+    </div>
+  
+    </div>
+
+    <!-- 趋势摘要 -->
+    <div class="chart-container">
+      <h4>趋势摘要</h4>
+      <div class="trend-summary">
+        <div class="trend-stat">总绕过次数: <strong>120</strong></div>
+        <div class="trend-stat">每小时平均: <strong>120</strong> 次</div>
+        <div class="trend-stat">高峰时段最大: <strong>120</strong> 次</div>
+        <div class="trend-stat">趋势: <strong>稳定 —</strong></div>
+      </div>
+    </div>
+
+    <div class="rankings-grid">
+      
+    <div class="ranking-section">
+      <h4>护士绕过行为排行榜</h4>
+      <table class="ranking-table">
+        <thead>
+          <tr>
+            <th>排名</th>
+            <th>ID</th>
+            <th>绕过次数</th>
+            <th>严重</th>
+            <th>高危</th>
+            <th>中危</th>
+            <th>低危</th>
+            <th>风险分</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr class="top-ranked">
+              <td class="rank">1</td>
+              <td class="id">N010</td>
+              <td class="count">28</td>
+              <td class="critical">22</td>
+              <td class="high">6</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">128</td>
+            </tr>
+          
+            <tr class="top-ranked">
+              <td class="rank">2</td>
+              <td class="id">N002</td>
+              <td class="count">19</td>
+              <td class="critical">18</td>
+              <td class="high">1</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">93</td>
+            </tr>
+          
+            <tr class="top-ranked">
+              <td class="rank">3</td>
+              <td class="id">N005</td>
+              <td class="count">16</td>
+              <td class="critical">15</td>
+              <td class="high">1</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">78</td>
+            </tr>
+          
+            <tr class="">
+              <td class="rank">4</td>
+              <td class="id">N008</td>
+              <td class="count">13</td>
+              <td class="critical">9</td>
+              <td class="high">4</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">57</td>
+            </tr>
+          
+            <tr class="">
+              <td class="rank">5</td>
+              <td class="id">N004</td>
+              <td class="count">11</td>
+              <td class="critical">8</td>
+              <td class="high">3</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">49</td>
+            </tr>
+          
+            <tr class="">
+              <td class="rank">6</td>
+              <td class="id">N003</td>
+              <td class="count">10</td>
+              <td class="critical">9</td>
+              <td class="high">1</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">48</td>
+            </tr>
+          
+            <tr class="">
+              <td class="rank">7</td>
+              <td class="id">N007</td>
+              <td class="count">8</td>
+              <td class="critical">6</td>
+              <td class="high">2</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">36</td>
+            </tr>
+          
+            <tr class="">
+              <td class="rank">8</td>
+              <td class="id">N001</td>
+              <td class="count">6</td>
+              <td class="critical">6</td>
+              <td class="high">0</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">30</td>
+            </tr>
+          
+            <tr class="">
+              <td class="rank">9</td>
+              <td class="id">N009</td>
+              <td class="count">6</td>
+              <td class="critical">6</td>
+              <td class="high">0</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">30</td>
+            </tr>
+          
+            <tr class="">
+              <td class="rank">10</td>
+              <td class="id">N006</td>
+              <td class="count">3</td>
+              <td class="critical">3</td>
+              <td class="high">0</td>
+              <td class="medium">0</td>
+              <td class="low">0</td>
+              <td class="risk-score">15</td>
+            </tr>
+          
+        </tbody>
+      </table>
+    </div>
+  
+      
+      <div class="ranking-section">
+        <h4>科室绕过行为排行榜</h4>
+        <p class="no-data">无数据</p>
+      </div>
+    
+    </div>
+
+    <div class="detail-section">
+      <h3>
+        <span>绕过行为明细</span>
+        <input type="text" class="search-box" id="searchBox" placeholder="搜索记录...">
+      </h3>
+      
+    <table class="detail-table" id="detailTable">
+      <thead>
+        <tr>
+          <th data-sort="alertId">告警ID</th>
+          <th data-sort="recordId">记录ID</th>
+          <th data-sort="nurseId">护士ID</th>
+          <th data-sort="patientId">患者ID</th>
+          <th data-sort="drugCode">药品编码</th>
+          <th data-sort="bypassType">绕过类型</th>
+          <th data-sort="severity">严重度</th>
+          <th data-sort="description">描述</th>
+          <th data-sort="detectedAt">检测时间</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389410-GU1NBP</td>
+            <td>RECmnu0afhy47an</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：VERIFIED → ADMINISTERED，耗时 925ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389410-548OH3</td>
+            <td>RECmnu0afhy47an</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N007 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389410-ZOWINC</td>
+            <td>RECmnu0afhy47an</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 925ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389410-3W0DXY</td>
+            <td>RECmnu0afhyndjb</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 882ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-PVO1BF</td>
+            <td>RECmnu0afhyndjb</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N002 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-FEXQT7</td>
+            <td>RECmnu0afhyndjb</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 766ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-YLTBIT</td>
+            <td>RECmnu0afhywqke</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 433ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-6289DV</td>
+            <td>RECmnu0afhywqke</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N002 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-46SCZW</td>
+            <td>RECmnu0afhywqke</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 490ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-1QETAB</td>
+            <td>RECmnu0afhy0592</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 785ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-GRUX4I</td>
+            <td>RECmnu0afhy0592</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N005 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-51BSEQ</td>
+            <td>RECmnu0afhy0592</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 622ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-DTAST6</td>
+            <td>RECmnu0afhy4zh6</td>
+            <td>N001</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 278ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-07RLJB</td>
+            <td>RECmnu0afhy4zh6</td>
+            <td>N001</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N001 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-MVZ667</td>
+            <td>RECmnu0afhy4zh6</td>
+            <td>N001</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 338ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-KQFC4V</td>
+            <td>RECmnu0afhycum2</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 241ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-0LVSSY</td>
+            <td>RECmnu0afhycum2</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N005 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-JDRZL4</td>
+            <td>RECmnu0afhycum2</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 255ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-9BGVV0</td>
+            <td>RECmnu0afhyipci</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 927ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-ZQ8UKJ</td>
+            <td>RECmnu0afhyipci</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-N2A2W6</td>
+            <td>RECmnu0afhyipci</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 299ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-MQLSEN</td>
+            <td>RECmnu0afhyeh9m</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 297ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-SBE7FC</td>
+            <td>RECmnu0afhyeh9m</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N008 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-PM9TDX</td>
+            <td>RECmnu0afhyeh9m</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1053ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-PU6JGH</td>
+            <td>RECmnu0afhyksyb</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 562ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-U9EQ5I</td>
+            <td>RECmnu0afhyksyb</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N008 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-0TC9W9</td>
+            <td>RECmnu0afhyksyb</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 237ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-FI0TS0</td>
+            <td>RECmnu0afhytpzl</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 666ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-XQ4NCW</td>
+            <td>RECmnu0afhytpzl</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N003 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-DYKWNQ</td>
+            <td>RECmnu0afhytpzl</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1319ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-6J0NJ5</td>
+            <td>RECmnu0afhyv6jt</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：DRUG_SCANNED → VERIFIED，耗时 324ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-VRKSK3</td>
+            <td>RECmnu0afhyv6jt</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-YZOBMR</td>
+            <td>RECmnu0afhyv6jt</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1081ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-YS73AS</td>
+            <td>RECmnu0afhyso9o</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 827ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-X43HOI</td>
+            <td>RECmnu0afhyso9o</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N002 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-B3BSXY</td>
+            <td>RECmnu0afhyso9o</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 643ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-UKONNX</td>
+            <td>RECmnu0afhyy9pe</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 994ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-42NM5H</td>
+            <td>RECmnu0afhyy9pe</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N003 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-N8AIW6</td>
+            <td>RECmnu0afhyy9pe</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 787ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-KUD7OM</td>
+            <td>RECmnu0afhyoyty</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：ADMINISTERED → COMPLETED，耗时 906ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-AHDHKH</td>
+            <td>RECmnu0afhyoyty</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N002 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-TC4JS4</td>
+            <td>RECmnu0afhyoyty</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1354ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-L1BHH8</td>
+            <td>RECmnu0afhyusxv</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：DRUG_SCANNED → VERIFIED，耗时 728ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-SS6459</td>
+            <td>RECmnu0afhyusxv</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N005 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-LULKVO</td>
+            <td>RECmnu0afhyusxv</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 234ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-73TCTE</td>
+            <td>RECmnu0afhyi5dh</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 737ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-LEIRVW</td>
+            <td>RECmnu0afhyi5dh</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N002 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-OPOWIH</td>
+            <td>RECmnu0afhyi5dh</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 947ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-XJ0K56</td>
+            <td>RECmnu0afhytpck</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 384ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-6OPE65</td>
+            <td>RECmnu0afhytpck</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N007 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-TU8J7Q</td>
+            <td>RECmnu0afhytpck</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1131ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-WVT8IN</td>
+            <td>RECmnu0afhy8phz</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 886ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-L6JQK0</td>
+            <td>RECmnu0afhy8phz</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-PA1RBO</td>
+            <td>RECmnu0afhy8phz</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 712ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-J0QJC7</td>
+            <td>RECmnu0afhybge6</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 990ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-I3YJ35</td>
+            <td>RECmnu0afhybge6</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N004 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-I4R8QW</td>
+            <td>RECmnu0afhybge6</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1209ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-LMFICO</td>
+            <td>RECmnu0afhyazwn</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 714ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-EPLMCC</td>
+            <td>RECmnu0afhyazwn</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N005 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389411-UJQGCP</td>
+            <td>RECmnu0afhyazwn</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 520ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-PIDXUU</td>
+            <td>RECmnu0afhz03uu</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-T9QBKT</td>
+            <td>RECmnu0afhz03uu</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1899ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-RPAKXW</td>
+            <td>RECmnu0afhzs3ef</td>
+            <td>N001</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：DRUG_SCANNED → VERIFIED，耗时 521ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-LDX99W</td>
+            <td>RECmnu0afhzs3ef</td>
+            <td>N001</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N001 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-SY2PUZ</td>
+            <td>RECmnu0afhzs3ef</td>
+            <td>N001</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 918ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-GCJ8GI</td>
+            <td>RECmnu0afhzu1pe</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 752ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-LHN3BB</td>
+            <td>RECmnu0afhzu1pe</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N002 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-8HEKNA</td>
+            <td>RECmnu0afhzu1pe</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 2324ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-1ZOTC4</td>
+            <td>RECmnu0afhzo401</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 761ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-ZQBI8X</td>
+            <td>RECmnu0afhzo401</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-HH4HFT</td>
+            <td>RECmnu0afhzo401</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 2438ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-I778WU</td>
+            <td>RECmnu0afhz6sk5</td>
+            <td>N006</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 951ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-61Y8QG</td>
+            <td>RECmnu0afhz6sk5</td>
+            <td>N006</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N006 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-MR6GY9</td>
+            <td>RECmnu0afhz6sk5</td>
+            <td>N006</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1954ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-O40X7F</td>
+            <td>RECmnu0afhz89z0</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 935ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-DYXZMH</td>
+            <td>RECmnu0afhz89z0</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N005 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-1O5SMN</td>
+            <td>RECmnu0afhz89z0</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 2228ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-8CLBQU</td>
+            <td>RECmnu0afhz09bu</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 805ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-LERA1T</td>
+            <td>RECmnu0afhz09bu</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N003 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-N06JZ5</td>
+            <td>RECmnu0afhz09bu</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 2174ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-LFBKIN</td>
+            <td>RECmnu0afhztw26</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 558ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-YYF4DU</td>
+            <td>RECmnu0afhztw26</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N004 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-R4463N</td>
+            <td>RECmnu0afhztw26</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1356ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-CCNGMU</td>
+            <td>RECmnu0afhz9rxa</td>
+            <td>N009</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：PATIENT_SCANNED → DRUG_SCANNED，耗时 947ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-629YRH</td>
+            <td>RECmnu0afhz9rxa</td>
+            <td>N009</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N009 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-3R02OH</td>
+            <td>RECmnu0afhz9rxa</td>
+            <td>N009</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 607ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-VIPZ75</td>
+            <td>RECmnu0afhzve29</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：DRUG_SCANNED → VERIFIED，耗时 735ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-6O9IPA</td>
+            <td>RECmnu0afhzve29</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-95G0JS</td>
+            <td>RECmnu0afhzve29</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 958ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-EVTXEC</td>
+            <td>RECmnu0afhzcs1t</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-6I11HE</td>
+            <td>RECmnu0afhzcs1t</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1350ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-212WQO</td>
+            <td>RECmnu0afhz5gr3</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N004 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-LUIS05</td>
+            <td>RECmnu0afhz5gr3</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 2442ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-G6JAEV</td>
+            <td>RECmnu0afhzuxll</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：VERIFIED → ADMINISTERED，耗时 702ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-ZGGBMI</td>
+            <td>RECmnu0afhzuxll</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N008 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-5KLYRO</td>
+            <td>RECmnu0afhzuxll</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 702ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-1952BQ</td>
+            <td>RECmnu0afhzj6ip</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：DRUG_SCANNED → VERIFIED，耗时 546ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-K9GXN7</td>
+            <td>RECmnu0afhzj6ip</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N010 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-CTOO7L</td>
+            <td>RECmnu0afhzj6ip</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 1564ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-11F7NJ</td>
+            <td>RECmnu0afhzveiu</td>
+            <td>N009</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">阶段转换过快：DRUG_SCANNED → VERIFIED，耗时 949ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-8H2L13</td>
+            <td>RECmnu0afhzveiu</td>
+            <td>N009</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T3_BATCH_OVERRIDE</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">批量快速执行：护士 N009 在5分钟内连续 6 次异常快速操作（阈值：5）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-critical">
+            <td>ALT-1775892389412-20NYD4</td>
+            <td>RECmnu0afhzveiu</td>
+            <td>N009</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T4_UNVERIFIED_UNBIND</span></td>
+            <td><span class="severity-badge critical">critical</span></td>
+            <td class="description">验证时间异常：核对验证与给药执行间隔仅 566ms（正常应 >= 3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389411-ES3PDF</td>
+            <td>RECmnu0afhyr9ow</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389411-IF1TNU</td>
+            <td>RECmnu0afhy63h9</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-5T0AQ3</td>
+            <td>RECmnu0afhyvuxt</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-FTIAVZ</td>
+            <td>RECmnu0afhzsp3d</td>
+            <td>N005</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-JH731S</td>
+            <td>RECmnu0afhzza9m</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-N3NSO7</td>
+            <td>RECmnu0afhz1rmh</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-QMSN3B</td>
+            <td>RECmnu0afhzqk5a</td>
+            <td>N003</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-BEPVZA</td>
+            <td>RECmnu0afhz841y</td>
+            <td>N007</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-U4Z0UP</td>
+            <td>RECmnu0afhzq3y6</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-MEH192</td>
+            <td>RECmnu0afhzog8k</td>
+            <td>N002</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-ITTFP2</td>
+            <td>RECmnu0afhzjqfy</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-G8C68B</td>
+            <td>RECmnu0afhzroba</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-Q50JSS</td>
+            <td>RECmnu0afhzdgo2</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-E9FC53</td>
+            <td>RECmnu0afhz2jlo</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-EKMJDJ</td>
+            <td>RECmnu0afhzuxup</td>
+            <td>N008</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T2_WRONG_ORDER</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段顺序颠倒：DRUG_SCANNED 发生于 PATIENT_SCANNED 之后</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-ZQRKFJ</td>
+            <td>RECmnu0afhz03uu</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 2276ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-OSEC96</td>
+            <td>RECmnu0afhzcs1t</td>
+            <td>N010</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 1736ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+          <tr class="severity-high">
+            <td>ALT-1775892389412-FJJ8UP</td>
+            <td>RECmnu0afhz5gr3</td>
+            <td>N004</td>
+            <td>UNKNOWN</td>
+            <td>UNKNOWN</td>
+            <td><span class="bypass-type">T1_SHORT_WINDOW</span></td>
+            <td><span class="severity-badge high">high</span></td>
+            <td class="description">阶段转换过快：WAITING → PATIENT_SCANNED，耗时 1826ms（阈值：3000ms）</td>
+            <td>2026/4/11 15:26:29</td>
+          </tr>
+        
+      </tbody>
+    </table>
+  
+    </div>
+
+    <div class="footer">
+      <p>床旁扫码用药绕过行为检测系统 v1.0.0</p>
+      <p>本报告由系统自动生成，仅供参考</p>
+    </div>
+  </div>
+
+  <script>
+    // 表格搜索功能
+    document.getElementById('searchBox').addEventListener('input', function(e) {
+      const searchText = e.target.value.toLowerCase();
+      const rows = document.querySelectorAll('#detailTable tbody tr');
+
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchText) ? '' : 'none';
+      });
+    });
+
+    // 表格排序功能
+    document.querySelectorAll('#detailTable th[data-sort]').forEach(th => {
+      th.addEventListener('click', function() {
+        const sortKey = this.dataset.sort;
+        const table = document.getElementById('detailTable');
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+
+        const isAsc = this.classList.contains('sort-asc');
+        document.querySelectorAll('#detailTable th').forEach(h => h.classList.remove('sort-asc', 'sort-desc'));
+
+        rows.sort((a, b) => {
+          const aVal = a.querySelector(`td:nth-child(${th.cellIndex + 1})`).textContent;
+          const bVal = b.querySelector(`td:nth-child(${th.cellIndex + 1})`).textContent;
+
+          if (aVal < bVal) return isAsc ? -1 : 1;
+          if (aVal > bVal) return isAsc ? 1 : -1;
+          return 0;
+        });
+
+        this.classList.add(isAsc ? 'sort-desc' : 'sort-asc');
+        rows.forEach(row => tbody.appendChild(row));
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "bca-bypass-detector",
+  "version": "1.0.0",
+  "description": "床旁扫码用药绕过行为检测系统 — 分析护士床旁用药执行记录的时间戳序列，用状态机驱动规则引擎检测潜在安全绕过行为",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "cli": "node dist/cli/index.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "dependencies": {
+    "commander": "^11.1.0",
+    "fs-extra": "^11.2.0",
+    "inquirer": "^9.2.12",
+    "ora": "^9.3.0",
+    "papaparse": "^5.4.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/inquirer": "^9.0.9",
+    "@types/jest": "^29.5.11",
+    "@types/node": "^20.11.5",
+    "@types/papaparse": "^5.3.14",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.9",
+    "typescript": "^5.3.3"
+  }
+}

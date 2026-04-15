@@ -1,0 +1,48 @@
+{
+  "$schema": "bca-bypass-detector-config",
+  "_description": "床旁扫码用药绕过行为检测系统配置文件",
+  "_version": "1.0",
+  "timeWindow": {
+    "_description": "各状态转换的最小/最大时间窗口（毫秒）",
+    "waitingToPatientScanned": {
+      "_description": "等待 → 患者腕带扫描",
+      "minMs": 3000,
+      "maxMs": 60000
+    },
+    "patientScannedToDrugScanned": {
+      "_description": "患者腕带扫描 → 药品扫描",
+      "minMs": 3000,
+      "maxMs": 60000
+    },
+    "drugScannedToVerified": {
+      "_description": "药品扫描 → 核对验证",
+      "minMs": 3000,
+      "maxMs": 60000
+    },
+    "verifiedToAdministered": {
+      "_description": "核对验证 → 给药执行",
+      "minMs": 3000,
+      "maxMs": 60000
+    },
+    "administeredToCompleted": {
+      "_description": "给药执行 → 完成",
+      "minMs": 3000,
+      "maxMs": 60000
+    }
+  },
+  "batchThreshold": {
+    "_description": "批量执行阈值：同一护士在短时间窗口内（5分钟）超过此数量的异常快速操作将触发告警",
+    "value": 5
+  },
+  "severityThresholds": {
+    "_description": "严重度阈值（毫秒）",
+    "shortWindowCritical": {
+      "_description": "短时间窗口临界值，超过此值直接判定为严重",
+      "value": 1000
+    },
+    "shortWindowHigh": {
+      "_description": "短时间窗口高危值",
+      "value": 3000
+    }
+  }
+}
